@@ -2,48 +2,97 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Vampire Survival</title>
+<title>Vampire Survivors</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #222; color: #fff; text-align: center; }
-  #status { margin-top: 20px; font-size: 24px; }
-  button { padding: 10px 20px; font-size: 18px; margin: 10px; }
+  body { margin: 0; background: #222; color: #fff; font-family: sans-serif; }
+  canvas { display: block; margin: 0 auto; background: #333; }
 </style>
 </head>
 <body>
-
-<h1>Vampire Survival</h1>
-<div id="status">Здоровье: <span id="health">100</span></div>
-<button id="attack">Атаковать</button>
-<button id="heal">Лечиться</button>
+<h2 style="text-align:center;">Vampire Survivors - Мини-игра</h2>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
 
 <script>
-const tg = window.Telegram.WebApp;
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
 
-let health = 100;
+const player = { x: 200, y: 200, size: 20, speed: 4 };
+const enemies = [];
+const maxEnemies = 5;
+let keys = {};
 
-function updateStatus() {
-    document.getElementById('health').textContent = health;
-    if (health <= 0) {
-        alert('Вы погибли! Игра окончена.');
-        tg.close(); // закрыть окно
+function spawnEnemy() {
+    if (enemies.length < maxEnemies) {
+        enemies.push({
+            x: Math.random() * (canvas.width - 20),
+            y: Math.random() * (canvas.height - 20),
+            size: 20,
+            speed: 1 + Math.random() * 1.5
+        });
     }
 }
 
-document.getElementById('attack').onclick = () => {
-    health -= Math.floor(Math.random() * 20);
-    if (health < 0) health = 0;
-    updateStatus();
-};
+function update() {
+    // Управление
+    if (keys['ArrowUp']) player.y -= player.speed;
+    if (keys['ArrowDown']) player.y += player.speed;
+    if (keys['ArrowLeft']) player.x -= player.speed;
+    if (keys['ArrowRight']) player.x += player.speed;
 
-document.getElementById('heal').onclick = () => {
-    health += Math.floor(Math.random() * 15);
-    if (health > 100) health = 100;
-    updateStatus();
-};
+    // Ограничения
+    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
 
-tg.ready();
-updateStatus();
+    // Обновление врагов
+    enemies.forEach(e => {
+        // Простое движение к игроку
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1) {
+            e.x += (dx / dist) * e.speed;
+            e.y += (dy / dist) * e.speed;
+        }
+
+        // Проверка столкновения
+        if (
+            Math.abs(e.x - player.x) < e.size &&
+            Math.abs(e.y - player.y) < e.size
+        ) {
+            alert('Вы проиграли! Перезагрузите страницу.');
+            window.location.reload();
+        }
+    });
+
+    // Появление новых врагов
+    if (Math.random() < 0.01) spawnEnemy();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Рисуем игрока
+    ctx.fillStyle = 'lime';
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    // Враги
+    ctx.fillStyle = 'red';
+    enemies.forEach(e => {
+        ctx.fillRect(e.x, e.y, e.size, e.size);
+    });
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// Обработка клавиш
+window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// Запуск игры
+gameLoop();
 </script>
-
 </body>
 </html>
