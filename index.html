@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Vampire Survival</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #222; color: #fff; text-align: center; }
+  #status { margin-top: 20px; font-size: 24px; }
+  button { padding: 10px 20px; font-size: 18px; margin: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Vampire Survival</h1>
+<div id="status">Здоровье: <span id="health">100</span></div>
+<button id="attack">Атаковать</button>
+<button id="heal">Лечиться</button>
+
+<script>
+const tg = window.Telegram.WebApp;
+
+let health = 100;
+
+function updateStatus() {
+    document.getElementById('health').textContent = health;
+    if (health <= 0) {
+        alert('Вы погибли! Игра окончена.');
+        tg.close(); // закрыть окно
+    }
+}
+
+document.getElementById('attack').onclick = () => {
+    health -= Math.floor(Math.random() * 20);
+    if (health < 0) health = 0;
+    updateStatus();
+};
+
+document.getElementById('heal').onclick = () => {
+    health += Math.floor(Math.random() * 15);
+    if (health > 100) health = 100;
+    updateStatus();
+};
+
+tg.ready();
+updateStatus();
+</script>
+
+</body>
+</html>
